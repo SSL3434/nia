@@ -100,9 +100,9 @@ export async function exportVideo(opts: ExportOptions): Promise<Blob> {
   }
 }
 
-export async function download(blob: Blob, name: string) {
+export async function download(blob: Blob, name: string, opts: { share?: boolean } = {}) {
   if (isNativeApp()) {
-    const where = await saveNative(blob, name);
+    const where = await saveNative(blob, name, opts.share ?? true);
     useStore.getState().setUI({ status: `Saved to ${where}` });
     return;
   }

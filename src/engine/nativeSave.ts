@@ -14,7 +14,7 @@ function chunkToBase64(bytes: Uint8Array): string {
   return btoa(bin);
 }
 
-export async function saveNative(blob: Blob, name: string): Promise<string> {
+export async function saveNative(blob: Blob, name: string, share = true): Promise<string> {
   const { Filesystem, Directory } = await import('@capacitor/filesystem');
   const { Share } = await import('@capacitor/share');
   const CHUNK = 3 * 1024 * 1024; // multiple of 3 so base64 chunks concatenate cleanly
@@ -39,7 +39,7 @@ export async function saveNative(blob: Blob, name: string): Promise<string> {
     uri = await write(Directory.Cache, name);
     where = name;
   }
-  try {
+  if (share) try {
     await Share.share({ title: name, files: [uri], dialogTitle: 'Save or share' });
   } catch {
     /* share sheet dismissed */

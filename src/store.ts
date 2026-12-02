@@ -17,6 +17,7 @@ import type {
 } from './types';
 import { DEFAULT_EFFECTS } from './types';
 import { uid } from './utils/id';
+import type { AutoClipsResult } from './engine/autoClipsRunner';
 
 export const DEFAULT_CAPTION_STYLE: CaptionStyle = {
   preset: 'boldPop',
@@ -44,7 +45,7 @@ const initialTracks = (): Track[] => [
 
 type Snapshot = Pick<ProjectState, 'tracks' | 'clips' | 'markers' | 'captions' | 'captionStyle' | 'beatFx' | 'sequence'>;
 
-export type PanelTab = 'effectControls' | 'autoEdit' | 'captions' | 'beats';
+export type PanelTab = 'effectControls' | 'autoEdit' | 'autoClips' | 'captions' | 'beats';
 
 interface UIState {
   playhead: number;
@@ -61,6 +62,8 @@ interface UIState {
   loopRange: [number, number] | null;
   /** Clip whose head transition is selected in the timeline. */
   transitionSel: string | null;
+  /** Latest Auto Clips analysis (not saved with the project). */
+  autoClips: AutoClipsResult | null;
 }
 
 interface Actions {
@@ -191,6 +194,7 @@ export const useStore = create<Store>((set, get) => {
     busy: null,
     loopRange: null,
     transitionSel: null,
+    autoClips: null,
 
     checkpoint: commit,
     undo() {
@@ -430,6 +434,7 @@ export const useStore = create<Store>((set, get) => {
         future: [],
         selection: [],
         playhead: 0,
+        autoClips: null,
       });
     },
   };

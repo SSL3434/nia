@@ -18,6 +18,7 @@ export interface MediaItem {
   scenes?: number[];
   motion?: number[];
   motionRate?: number;
+  focus?: number[];
 }
 
 export const PEAKS_PER_SECOND = 50;

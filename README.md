@@ -6,6 +6,7 @@ A browser-based video editor with a dark, Premiere-style layout. It can edit you
 
 **Automatic editing**
 - **Auto Edit to Music**: pick a song and some footage, and it builds a montage that cuts on the beat. Transitions land on the downbeats and the song goes on A1. Cut pacing can be *Auto*, which cuts faster in loud parts, or a fixed 1, 2, 4 or 8 beats. Shot order can be in order, shuffled, or "most action" (picked by motion). **Remix** tries another arrangement.
+- **Auto Clips**: turns a long video (podcast, vlog, stream, talk) into short clips. It finds the most engaging moments using loudness, reactions, motion, pacing and strong opening lines from the transcript, and cuts them in pauses between sentences. Each clip is reframed to 9:16 so the crop follows the action shot by shot, with optional captions and pause removal. Every suggestion gets a score and the reasons for it. You can open a clip on the timeline to fine-tune it, or **Export all** in one go.
 - **Remove Silence (jump cuts)**: removes pauses from talking clips and closes the gaps.
 - **Scene Edit Detection**: finds the shot changes in a clip and cuts them apart, accurate to the frame.
 

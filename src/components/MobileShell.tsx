@@ -8,18 +8,20 @@ import { Timeline } from './Timeline';
 import { MediaBin } from './ProjectPanel';
 import { EffectControls } from './EffectControls';
 import { AutoEditPanel } from './AutoEditPanel';
+import { AutoClipsPanel } from './AutoClipsPanel';
 import { BeatPanel } from './BeatPanel';
 import { CaptionsPanel } from './CaptionsPanel';
 import { Icon } from './Icons';
 import { InstallButton } from './Install';
 import { SEQ_PRESETS } from '../utils/presets';
 
-type Sheet = 'media' | 'edit' | 'auto' | 'beats' | 'captions';
+type Sheet = 'media' | 'edit' | 'auto' | 'clips' | 'beats' | 'captions';
 
 const TABS: { id: Sheet; label: string; icon: keyof typeof Icon }[] = [
   { id: 'media', label: 'Media', icon: 'film' },
   { id: 'edit', label: 'Edit', icon: 'sliders' },
   { id: 'auto', label: 'Auto Edit', icon: 'bolt' },
+  { id: 'clips', label: 'Clips', icon: 'scissors' },
   { id: 'beats', label: 'Beats', icon: 'music' },
   { id: 'captions', label: 'Captions', icon: 'cc' },
 ];
@@ -139,6 +141,7 @@ export function MobileShell({ onImport, onExport }: { onImport: () => void; onEx
               )}
               {sheet === 'edit' && <EffectControls />}
               {sheet === 'auto' && <AutoEditPanel />}
+              {sheet === 'clips' && <AutoClipsPanel onOpened={() => setSheet(null)} />}
               {sheet === 'beats' && <BeatPanel />}
               {sheet === 'captions' && <CaptionsPanel />}
             </div>

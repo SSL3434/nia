@@ -184,7 +184,7 @@ export async function sceneDetectMedia(m: MediaItem, sensitivity = 0.5) {
   busy(`Scene detection: ${m.name}`, 0);
   try {
     const res = await detectScenes(m.url, m.duration, (p) => busy(`Scene detection: ${m.name}`, p), { sensitivity });
-    useStore.getState().updateMedia(m.id, { scenes: res.cuts, motion: res.motion, motionRate: res.rate });
+    useStore.getState().updateMedia(m.id, { scenes: res.cuts, motion: res.motion, motionRate: res.rate, focus: res.focus });
     return res;
   } finally {
     useStore.getState().setUI({ busy: null });

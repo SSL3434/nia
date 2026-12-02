@@ -5,6 +5,7 @@ import { ProjectPanel } from './components/ProjectPanel';
 import { Timeline } from './components/Timeline';
 import { EffectControls } from './components/EffectControls';
 import { AutoEditPanel } from './components/AutoEditPanel';
+import { AutoClipsPanel } from './components/AutoClipsPanel';
 import { BeatPanel } from './components/BeatPanel';
 import { CaptionsPanel } from './components/CaptionsPanel';
 import { ExportDialog } from './components/ExportDialog';
@@ -24,6 +25,7 @@ import type { MediaItem, ProjectState } from './types';
 const PANEL_TABS = [
   { id: 'effectControls', label: 'Effect Controls' },
   { id: 'autoEdit', label: 'Auto Edit' },
+  { id: 'autoClips', label: 'Auto Clips' },
   { id: 'beats', label: 'Beat Sync' },
   { id: 'captions', label: 'Captions' },
 ] as const;
@@ -284,6 +286,7 @@ export default function App() {
           <div className="panel-body">
             {activePanel === 'effectControls' && <EffectControls />}
             {activePanel === 'autoEdit' && <AutoEditPanel />}
+            {activePanel === 'autoClips' && <AutoClipsPanel />}
             {activePanel === 'beats' && <BeatPanel />}
             {activePanel === 'captions' && <CaptionsPanel />}
           </div>

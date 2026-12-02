@@ -43,14 +43,15 @@ export async function mixTimelineAudio(
   return { samples: out, offset: start };
 }
 
-export async function transcribe(
+/** Run Whisper on 16 kHz mono audio and return the raw timestamped chunks. */
+export async function transcribeRaw(
   audio: Float32Array,
-  opts: { model: string; language?: string; wordLevel: boolean; maxChars: number; offset: number },
+  opts: { model: string; language?: string; wordLevel: boolean },
   onProgress: (stage: string, p: number) => void,
-): Promise<Caption[]> {
+): Promise<{ chunks: AsrChunk[]; wordLevel: boolean }> {
   const worker = new Worker(new URL('./whisperWorker.ts', import.meta.url), { type: 'module' });
   try {
-    const res = await new Promise<{ chunks: AsrChunk[]; wordLevel: boolean }>((resolve, reject) => {
+    return await new Promise<{ chunks: AsrChunk[]; wordLevel: boolean }>((resolve, reject) => {
       worker.onmessage = (e) => {
         const d = e.data;
         if (d.type === 'progress') onProgress(d.stage, d.progress);
@@ -67,14 +68,22 @@ export async function transcribe(
       worker.onerror = (e) => reject(new Error(e.message || 'Transcription worker failed'));
       worker.postMessage({ audio, model: opts.model, language: opts.language, wordLevel: opts.wordLevel }, [audio.buffer]);
     });
-    return buildCaptions(res.chunks, {
-      maxChars: opts.maxChars,
-      maxDuration: 3.5,
-      wordLevel: res.wordLevel,
-      offset: opts.offset,
-      makeId: () => uid('cap'),
-    });
   } finally {
     worker.terminate();
   }
+}
+
+export async function transcribe(
+  audio: Float32Array,
+  opts: { model: string; language?: string; wordLevel: boolean; maxChars: number; offset: number },
+  onProgress: (stage: string, p: number) => void,
+): Promise<Caption[]> {
+  const res = await transcribeRaw(audio, opts, onProgress);
+  return buildCaptions(res.chunks, {
+    maxChars: opts.maxChars,
+    maxDuration: 3.5,
+    wordLevel: res.wordLevel,
+    offset: opts.offset,
+    makeId: () => uid('cap'),
+  });
 }

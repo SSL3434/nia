@@ -53,6 +53,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
 const WORKSPACES: { id: PanelTab; label: string }[] = [
   { id: 'effectControls', label: 'Editing' },
   { id: 'autoEdit', label: 'Auto Edit' },
+  { id: 'autoClips', label: 'Auto Clips' },
   { id: 'beats', label: 'Beat Sync' },
   { id: 'captions', label: 'Captions' },
 ];
