@@ -40,6 +40,14 @@ npm run build      # production build in dist/
 
 Use a recent Chrome or Edge for the best codec and WebGPU support.
 
+## Hosting
+
+Every push to `main` or `claude/video-editor-beat-detection-hxyjzh` is tested, built and published to GitHub Pages by `.github/workflows/pages.yml`:
+
+**https://ssl3434.github.io/nia/**
+
+The site is public, but your work isn't. Projects and media stay on your device (in the browser's storage) and are never uploaded.
+
 ## On your phone
 
 On a phone, the app switches to a touch layout automatically: video on top, the timeline below, and the panels (Media, Edit, Auto Edit, Beats, Captions) in a bottom tab bar.
@@ -50,7 +58,7 @@ On a phone, the app switches to a touch layout automatically: video on top, the 
 - When an export finishes, tap **Save / Share → Save Video** to put it in Photos.
 - To try the phone layout on a computer, add `?phone=1` to the URL.
 
-To open it on your phone, run `npm run dev -- --host` on your computer. Then open the **Network** address it prints (for example `http://192.168.1.23:5173`) on a phone that's on the same Wi-Fi. Some features (sharing the exported video, GPU speech recognition) only work over `https://`, so hosting it gives the best results.
+Open **https://ssl3434.github.io/nia/** on your phone. To install it like an app: on iPhone, tap Share → **Add to Home Screen**; on Android, tap ⋮ → **Add to Home screen**.
 
 ## Quick start
 
