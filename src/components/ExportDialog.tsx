@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { sequenceDuration, useStore } from '../store';
 import { download, exportVideo, supportedFormats } from '../engine/exporter';
 import { shortTime } from '../utils/time';
+import { isTouchDevice } from '../utils/device';
 
 export function ExportDialog({ onClose }: { onClose: () => void }) {
   const seq = useStore((s) => s.sequence);
@@ -15,6 +16,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState('');
   const abort = useRef<AbortController | null>(null);
+  // On phones the finished file is offered through the share sheet (Save Video / Files / apps).
+  const [result, setResult] = useState<File | null>(null);
 
   const w = Math.round((seq.width * scale) / 2) * 2;
   const h = Math.round((seq.height * scale) / 2) * 2;
@@ -26,8 +29,15 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     try {
       const blob = await exportVideo({ width: w, height: h, fps, bitrate: mbps * 1e6, format, onProgress: setProgress, signal: abort.current.signal });
       const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
-      download(blob, `${name || 'export'}.${ext}`);
-      useStore.getState().setUI({ status: `Exported ${name}.${ext} (${(blob.size / 1e6).toFixed(1)} MB)` });
+      const file = new File([blob], `${name || 'export'}.${ext}`, { type: blob.type });
+      useStore.getState().setUI({ status: `Exported ${file.name} (${(blob.size / 1e6).toFixed(1)} MB)` });
+      const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+      if (isTouchDevice() && nav.canShare?.({ files: [file] })) {
+        setResult(file); // sharing needs a fresh tap, so show a button
+        setProgress(null);
+        return;
+      }
+      download(blob, file.name);
       onClose();
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError((e as Error).message);
@@ -92,7 +102,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             </label>
           </div>
           <div className="hint">
-            Duration {shortTime(duration)}. Export renders in real time — keep this tab visible until it finishes. Captions and beat FX are burned in.
+            Duration {shortTime(duration)}. Export renders in real time — keep this tab open and the screen on until it finishes. Captions and beat FX are burned in.
           </div>
           {progress !== null && (
             <div className="stack" style={{ gap: 4 }}>
@@ -103,9 +113,31 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             </div>
           )}
           {error && <div className="hint" style={{ color: '#ff8a84' }}>{error}</div>}
+          {result && (
+            <div className="hint" style={{ color: '#9fe0a8' }}>
+              Done — {result.name} ({(result.size / 1e6).toFixed(1)} MB). Tap “Save / Share” and choose “Save Video” to put it in your Photos.
+            </div>
+          )}
         </div>
         <div className="foot">
-          {progress === null ? (
+          {result ? (
+            <>
+              <button className="btn" onClick={() => download(result, result.name)}>
+                Download
+              </button>
+              <button
+                className="btn primary"
+                onClick={() =>
+                  navigator
+                    .share({ files: [result], title: result.name })
+                    .then(onClose)
+                    .catch((e: Error) => e.name !== 'AbortError' && setError(e.message))
+                }
+              >
+                Save / Share
+              </button>
+            </>
+          ) : progress === null ? (
             <>
               <button className="btn" onClick={onClose}>
                 Cancel

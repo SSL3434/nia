@@ -321,3 +321,18 @@ export async function autoMontage(o: MontageOptions) {
   });
   done(`Auto edit: ${clips.length} cuts on ${analysis.bpm} BPM over ${end.toFixed(1)}s`);
 }
+
+/** Delete whatever is selected: a transition, captions and/or clips. */
+export function deleteSelection(ripple = false) {
+  const s = useStore.getState();
+  if (s.transitionSel) {
+    s.setTransition([s.transitionSel], undefined);
+    s.setUI({ transitionSel: null });
+    return;
+  }
+  s.selection.filter((id) => s.captions.some((c) => c.id === id)).forEach((id) => s.removeCaption(id));
+  s.deleteClips(
+    s.selection.filter((id) => s.clips.some((c) => c.id === id)),
+    ripple,
+  );
+}

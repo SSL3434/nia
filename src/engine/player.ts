@@ -11,6 +11,7 @@ interface Entry {
   mediaId: string;
   gain: GainNode | null;
   routed: boolean;
+  primed: boolean;
 }
 
 class Player {
@@ -43,7 +44,7 @@ class Player {
     el.playsInline = true;
     el.src = m.url;
     el.currentTime = clip.in;
-    e = { el, mediaId: m.id, gain: null, routed: false };
+    e = { el, mediaId: m.id, gain: null, routed: false, primed: false };
     this.entries.set(clip.id, e);
     this.route(e);
     return e;
@@ -67,6 +68,26 @@ class Player {
     const { ctx } = getAudio();
     if (ctx.state === 'suspended') void ctx.resume();
     for (const e of this.entries.values()) this.route(e);
+  }
+
+  /**
+   * iOS/Android only let media start from inside a tap. Call this from the Play tap:
+   * it creates the elements for upcoming clips and starts each one silently once,
+   * which unlocks them so the render loop can play them later.
+   */
+  prime(state: ProjectState, from: number) {
+    const clips = state.clips
+      .filter((c) => c.start + c.duration >= from)
+      .sort((a, b) => a.start - b.start)
+      .slice(0, 60);
+    for (const clip of clips) {
+      const e = this.ensure(clip);
+      if (!e || e.primed) continue;
+      e.primed = true;
+      if (e.gain) e.gain.gain.value = 0;
+      else e.el.volume = 0;
+      e.el.play()?.catch(() => {});
+    }
   }
 
   private dispose(id: string) {

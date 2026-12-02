@@ -47,7 +47,7 @@ export function ProjectPanel() {
   );
 }
 
-function MediaBin() {
+export function MediaBin() {
   const media = useStore((s) => s.media);
   const selected = useStore((s) => s.selectedMediaId);
   const input = useRef<HTMLInputElement>(null);
@@ -81,7 +81,7 @@ function MediaBin() {
         }}
       />
       <div className={`dropzone ${over ? 'over' : ''}`} onClick={() => input.current?.click()}>
-        <b>Import media</b> — click or drop video, music &amp; images here
+        <b>Import media</b> — choose or drop video, music &amp; photos
       </div>
       {media.length === 0 ? null : (
         <div className="media-grid">
@@ -107,6 +107,19 @@ function MediaBin() {
                 {m.kind === 'audio' && m.peaks && <MiniWave peaks={m.peaks} />}
                 {m.analysis && <span className="badge">♪ {m.analysis.bpm} BPM</span>}
                 <span className="dur">{shortTime(m.duration)}</span>
+                <button
+                  className="media-add"
+                  title="Add to the end of the timeline"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const s = useStore.getState();
+                    s.addClip(m.id);
+                    s.setUI({ status: `Added ${m.name} to timeline` });
+                  }}
+                >
+                  +
+                </button>
               </div>
               <div className="media-name">{m.name}</div>
             </div>

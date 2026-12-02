@@ -6,12 +6,13 @@ import * as transport from '../engine/transport';
 import { exporting } from '../engine/exporter';
 import { timecode } from '../utils/time';
 import { Icon } from './Icons';
+import { isPhoneNow } from '../utils/device';
 
 const QUALITIES = { Full: 1, '1/2': 0.5, '1/4': 0.25 } as const;
 
 export function ProgramMonitor() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [quality, setQuality] = useState<keyof typeof QUALITIES>('1/2');
+  const [quality, setQuality] = useState<keyof typeof QUALITIES>(() => (isPhoneNow() ? '1/4' : '1/2'));
   const playhead = useStore((s) => s.playhead);
   const playing = useStore((s) => s.playing);
   const fps = useStore((s) => s.sequence.fps);

@@ -9,6 +9,7 @@ import { shortTime } from '../utils/time';
 import * as transport from '../engine/transport';
 import { Section, SliderRow } from './Controls';
 import { Icon } from './Icons';
+import { isPhoneNow } from '../utils/device';
 
 const LANGUAGES: [string, string][] = [
   ['', 'Auto-detect'],
@@ -44,7 +45,7 @@ export function CaptionsPanel() {
   const playhead = useStore((s) => s.playhead);
   const selection = useStore((s) => s.selection);
   const hasClips = useStore((s) => s.clips.length > 0);
-  const [model, setModel] = useState(WHISPER_MODELS[1].id);
+  const [model, setModel] = useState(() => WHISPER_MODELS[isPhoneNow() ? 0 : 1].id);
   const [lang, setLang] = useState('');
   const [wordLevel, setWordLevel] = useState(true);
   const [ignoreMusic, setIgnoreMusic] = useState(true);

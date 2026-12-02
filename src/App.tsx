@@ -14,6 +14,10 @@ import { importFile, importFiles } from './engine/importer';
 import { clearAll, loadMediaFile, loadProject, saveProject } from './engine/persist';
 import { player } from './engine/player';
 import * as transport from './engine/transport';
+import { deleteSelection } from './engine/actions';
+import { useIsPhone } from './utils/device';
+import { MobileShell } from './components/MobileShell';
+import { SEQ_PRESETS } from './utils/presets';
 import type { MediaItem, ProjectState } from './types';
 
 const PANEL_TABS = [
@@ -23,14 +27,6 @@ const PANEL_TABS = [
   { id: 'captions', label: 'Captions' },
 ] as const;
 
-const SEQ_PRESETS = [
-  { label: '16:9 — 1920×1080 (YouTube)', width: 1920, height: 1080 },
-  { label: '9:16 — 1080×1920 (Reels / TikTok / Shorts)', width: 1080, height: 1920 },
-  { label: '1:1 — 1080×1080 (Square)', width: 1080, height: 1080 },
-  { label: '4:5 — 1080×1350 (Feed)', width: 1080, height: 1350 },
-  { label: '16:9 — 1280×720', width: 1280, height: 720 },
-  { label: '16:9 — 3840×2160 (4K)', width: 3840, height: 2160 },
-];
 
 function projectOf(s: ProjectState): ProjectState {
   const { sequence, media, tracks, clips, markers, captions, captionStyle, beatFx } = s;
@@ -160,19 +156,8 @@ export default function App() {
       else if (k === 'm') s.addMarker(s.playhead);
       else if (k === '=' || k === '+') s.setUI({ pxPerSec: Math.min(800, s.pxPerSec * 1.4) });
       else if (k === '-') s.setUI({ pxPerSec: Math.max(4, s.pxPerSec / 1.4) });
-      else if (k === 'delete' || k === 'backspace') {
-        if (s.transitionSel) {
-          s.setTransition([s.transitionSel], undefined);
-          s.setUI({ transitionSel: null });
-        } else {
-          const capIds = s.selection.filter((id) => s.captions.some((c) => c.id === id));
-          capIds.forEach((id) => s.removeCaption(id));
-          s.deleteClips(
-            s.selection.filter((id) => s.clips.some((c) => c.id === id)),
-            e.shiftKey || e.altKey,
-          );
-        }
-      } else if (k === 'escape') s.select([]);
+      else if (k === 'delete' || k === 'backspace') deleteSelection(e.shiftKey || e.altKey);
+      else if (k === 'escape') s.select([]);
       else if (k === '?') setShowHelp(true);
       else handled = false;
       if (handled) e.preventDefault();
@@ -182,6 +167,28 @@ export default function App() {
   }, []);
 
   const s = useStore.getState();
+  const phone = useIsPhone();
+  const importInput = (
+    <input
+      ref={importRef}
+      type="file"
+      multiple
+      hidden
+      accept="video/*,audio/*,image/*"
+      onChange={(e) => {
+        if (e.target.files) void importFiles(e.target.files);
+        e.target.value = '';
+      }}
+    />
+  );
+  if (phone)
+    return (
+      <>
+        {importInput}
+        <MobileShell onImport={() => importRef.current?.click()} onExport={() => setShowExport(true)} />
+        {showExport && <ExportDialog onClose={() => setShowExport(false)} />}
+      </>
+    );
   const fileMenu: MenuItem[] = [
     { label: 'Import…', kbd: 'Ctrl+I', action: () => importRef.current?.click() },
     { label: 'Export Media…', kbd: 'Ctrl+E', action: () => setShowExport(true) },
@@ -229,17 +236,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <input
-        ref={importRef}
-        type="file"
-        multiple
-        hidden
-        accept="video/*,audio/*,image/*"
-        onChange={(e) => {
-          if (e.target.files) void importFiles(e.target.files);
-          e.target.value = '';
-        }}
-      />
+      {importInput}
       <header className="header">
         <div className="brand">
           <div className="brand-logo">Ns</div>

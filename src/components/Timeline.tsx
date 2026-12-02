@@ -7,6 +7,7 @@ import * as transport from '../engine/transport';
 import { Icon } from './Icons';
 import { transitionName } from './ProjectPanel';
 import { importFiles } from '../engine/importer';
+import { deleteSelection } from '../engine/actions';
 
 const ROW_H: Record<string, number> = { video: 52, audio: 46, caption: 28 };
 const RULER_H = 28;
@@ -116,6 +117,44 @@ export function Timeline() {
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
+  // Two-finger pinch zooms the timeline around the fingers.
+  useEffect(() => {
+    const el = scrollRef.current!;
+    let pinch: { d0: number; pps0: number; tAt: number; x: number } | null = null;
+    const info = (e: TouchEvent) => {
+      const [a, b] = [e.touches[0], e.touches[1]];
+      const rect = el.getBoundingClientRect();
+      return { d: Math.abs(a.clientX - b.clientX) + 1, x: (a.clientX + b.clientX) / 2 - rect.left };
+    };
+    const start = (e: TouchEvent) => {
+      if (e.touches.length !== 2) return;
+      const { d, x } = info(e);
+      const pps = useStore.getState().pxPerSec;
+      pinch = { d0: d, pps0: pps, tAt: (x + el.scrollLeft) / pps, x };
+    };
+    const move = (e: TouchEvent) => {
+      if (!pinch || e.touches.length !== 2) return;
+      e.preventDefault();
+      const { d } = info(e);
+      const next = Math.max(4, Math.min(800, pinch.pps0 * (d / pinch.d0)));
+      useStore.getState().setUI({ pxPerSec: next });
+      el.scrollLeft = pinch.tAt * next - pinch.x;
+    };
+    const end = (e: TouchEvent) => {
+      if (e.touches.length < 2) pinch = null;
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => {
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+    };
+  }, []);
+
   // Keep the playhead in view during playback.
   useEffect(
     () =>
@@ -169,6 +208,11 @@ export function Timeline() {
 
     if (e.shiftKey || e.ctrlKey || e.metaKey) {
       s.select([clip.id], true);
+      return;
+    }
+    // Touch: the first tap only selects, so swiping over clips still scrolls the timeline.
+    if (e.pointerType === 'touch' && mode === 'move' && !s.selection.includes(clip.id)) {
+      s.select([clip.id]);
       return;
     }
     if (!s.selection.includes(clip.id)) s.select([clip.id]);
@@ -269,11 +313,13 @@ export function Timeline() {
     const up = () => {
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
       setSnapLine(null);
       if (started && !ripple) for (const c of moving) useStore.getState().resolveOverlaps(c.id);
     };
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
   };
 
   // ---------- Empty area: deselect / marquee / hand ----------
@@ -293,6 +339,22 @@ export function Timeline() {
       };
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);
+      return;
+    }
+    if (e.pointerType === 'touch') {
+      const sx = e.clientX;
+      const sy = e.clientY;
+      let cancelled = false;
+      const cancel = () => (cancelled = true);
+      const up = (ev: PointerEvent) => {
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', cancel);
+        if (cancelled || Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) return;
+        s.select([]);
+        transport.seek(xToTime(ev.clientX));
+      };
+      window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', cancel);
       return;
     }
     if (!e.shiftKey) s.select([]);
@@ -384,6 +446,11 @@ export function Timeline() {
   const onCaptionDown = (e: React.PointerEvent, cap: Caption, mode: 'move' | 'trimL' | 'trimR') => {
     e.stopPropagation();
     const s = useStore.getState();
+    if (e.pointerType === 'touch' && mode === 'move' && !s.selection.includes(cap.id)) {
+      s.select([cap.id]);
+      transport.seek(cap.start);
+      return;
+    }
     s.select([cap.id]);
     const startX = e.clientX;
     const o = { ...cap };
@@ -439,11 +506,21 @@ export function Timeline() {
         <button className="icon-btn" title="Add Marker (M)" onClick={() => useStore.getState().addMarker(useStore.getState().playhead)}>
           <Icon.marker />
         </button>
-        <button className={`icon-btn ${showBeatGrid ? 'active' : ''}`} title="Show beat grid" onClick={() => setShowBeatGrid(!showBeatGrid)}>
+        <button className={`icon-btn desktop-only ${showBeatGrid ? 'active' : ''}`} title="Show beat grid" onClick={() => setShowBeatGrid(!showBeatGrid)}>
           <Icon.music />
         </button>
         <button className="icon-btn" title="Split at playhead (Ctrl+K)" onClick={() => useStore.getState().splitAt(useStore.getState().playhead)}>
           <Icon.scissors />
+        </button>
+        <button
+          className={`icon-btn phone-only ${tool === 'razor' ? 'active' : ''}`}
+          title="Razor: tap a clip to cut it"
+          onClick={() => useStore.getState().setUI({ tool: tool === 'razor' ? 'select' : 'razor' })}
+        >
+          <Icon.razor />
+        </button>
+        <button className="icon-btn phone-only" title="Delete selected" disabled={!selection.length && !selectedTransition} onClick={() => deleteSelection(false)}>
+          <Icon.trash />
         </button>
         <div style={{ flex: 1 }} />
         <button className="icon-btn" title="Zoom out (-)" onClick={() => zoomTo(pxPerSec / 1.4)}>
@@ -573,7 +650,7 @@ function HeaderRows({ rows, scrollRef }: { rows: Row[]; scrollRef: React.RefObje
             return (
               <div key="C1" className="th" style={{ height: ROW_H.caption }}>
                 <span className="th-name">C1</span>
-                <span style={{ color: 'var(--text-faint)', fontSize: 11 }}>Subtitles</span>
+                <span className="th-label" style={{ color: 'var(--text-faint)', fontSize: 11 }}>Subtitles</span>
               </div>
             );
           const t = r.track;
@@ -588,7 +665,7 @@ function HeaderRows({ rows, scrollRef }: { rows: Row[]; scrollRef: React.RefObje
                   {t.hidden ? <Icon.eyeOff /> : <Icon.eye />}
                 </button>
               )}
-              <button className={`icon-btn ${t.muted ? 'mute-on' : ''}`} title="Mute Track" onClick={() => update(t.id, { muted: !t.muted })}>
+              <button className={`icon-btn th-mute ${t.muted ? 'mute-on' : ''}`} title="Mute Track" onClick={() => update(t.id, { muted: !t.muted })}>
                 {t.muted ? <Icon.mute /> : <Icon.speaker />}
               </button>
               {i === rows.length - 1 && (

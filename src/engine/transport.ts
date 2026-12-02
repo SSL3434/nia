@@ -1,6 +1,7 @@
 /** Playback clock + shuttle (J/K/L) control. The render loop calls `tick()` every frame. */
 import { sequenceDuration, useStore } from '../store';
 import { player } from './player';
+import { isTouchDevice } from '../utils/device';
 
 let rate = 0;
 let anchorT = 0;
@@ -16,6 +17,7 @@ export function play(r = 1) {
   const dur = sequenceDuration(s);
   let t = s.playhead;
   if (r > 0 && t >= dur - 0.02) t = s.loopRange?.[0] ?? 0;
+  if (isTouchDevice()) player.prime(s, t);
   anchorT = t;
   anchorWall = performance.now();
   rate = r;

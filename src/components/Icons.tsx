@@ -43,5 +43,6 @@ export const Icon: Record<string, () => ReactElement> = {
   zoomIn: () => P('M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5M8 11h6M11 8v6'),
   zoomOut: () => P('M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5M8 11h6'),
   loop: () => P('M17 2l4 4-4 4M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 01-3 3H3'),
+  sliders: () => P('M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4'),
   bolt: () => P('M13 2L4 14h7l-1 8 9-12h-7z', true),
 };

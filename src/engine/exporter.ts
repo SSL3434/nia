@@ -40,6 +40,7 @@ export async function exportVideo(opts: ExportOptions): Promise<Blob> {
 
   store.setUI({ playing: false });
   player.unlockAudio();
+  player.prime(state, from); // must happen synchronously inside the Export tap on phones
   const { ctx: audioCtx, recordDest } = getAudio();
   await audioCtx.resume();
 
@@ -50,6 +51,13 @@ export async function exportVideo(opts: ExportOptions): Promise<Blob> {
   const beats = beatTimesFromMarkers(state.markers);
 
   exporting = true;
+  // Keep a phone's screen on while rendering (the render loop stops when the screen sleeps).
+  let wakeLock: { release(): Promise<void> } | null = null;
+  try {
+    wakeLock = await (navigator as unknown as { wakeLock?: { request(t: string): Promise<{ release(): Promise<void> }> } }).wakeLock?.request('screen') ?? null;
+  } catch {
+    /* not supported */
+  }
   try {
     player.sync(state, from, false);
     await player.waitReady(state, from);
@@ -85,6 +93,7 @@ export async function exportVideo(opts: ExportOptions): Promise<Blob> {
     opts.onProgress(1);
     return new Blob(chunks, { type: mime.split(';')[0] });
   } finally {
+    void wakeLock?.release().catch(() => {});
     exporting = false;
     player.pauseAll();
   }
