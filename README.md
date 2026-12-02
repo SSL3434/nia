@@ -1,0 +1,56 @@
+# Nia Studio
+
+A browser-based video editor with a dark, Premiere-style layout. It can edit your clips automatically, or you can edit by hand. Everything runs locally in the browser, and your media never leaves your machine.
+
+## Features
+
+**Automatic editing**
+- **Auto Edit to Music**: pick a song and some footage, and it builds a montage that cuts on the beat. Transitions land on the downbeats and the song goes on A1. Cut pacing can be *Auto*, which cuts faster in loud parts, or a fixed 1, 2, 4 or 8 beats. Shot order can be in order, shuffled, or "most action" (picked by motion). **Remix** tries another arrangement.
+- **Remove Silence (jump cuts)**: removes pauses from talking clips and closes the gaps.
+- **Scene Edit Detection**: finds the shot changes in a clip and cuts them apart, accurate to the frame.
+
+**Beat detection**
+- Finds tempo, beats and downbeats using spectral flux and a dynamic-programming beat tracker. It runs in a Web Worker.
+- **Mark beats** on the timeline as beat, downbeat or strong-hit markers. You can shift them with a sync offset, and fix a tempo that came out twice too fast or slow with ½× / 2×.
+- Cut clips on every N beats or bars, snap existing cuts to the nearest beat, or add transitions on every cut that lands on a beat.
+- **Beat FX**: zoom pulse, flash and shake that follow the beat markers.
+
+**Auto subtitles**
+- Speech-to-text runs in the browser with Whisper (transformers.js, using WebGPU when available, otherwise WASM). You can turn on word-level timing and choose from 15+ languages.
+- Five caption styles: Bold Pop, Karaoke, Boxed, Classic and Minimal. All of them can highlight the active word and are burned into the export.
+- Edit the transcript by hand. Import and export `.srt` / `.vtt`.
+
+**Manual editing**
+- Panels: Project bin, Effects, Markers, Effect Controls, Program monitor, Timeline with V1–V3, A1–A3 and a C1 caption track, tool strip and audio meters.
+- Tools: Selection (V), Ripple (B), Razor (C) and Hand (H). You can drag clips across tracks, trim them, marquee-select, snap (S) to edits, markers and beats, and undo/redo.
+- Transitions: Cross Dissolve, Dip to Black/White, Zoom Punch, Whip Pan, Spin, Glitch, Push Left/Up.
+- Effect Controls: position, scale, rotation, opacity, exposure, contrast, saturation, blur, speed, volume. Values can be dragged left or right to change them, like Premiere.
+- Sequence presets: 16:9, 9:16 (Reels/TikTok), 1:1, 4:5, 4K.
+- Export to MP4 (H.264) or WebM, with captions and beat FX burned in.
+- The project and media autosave to IndexedDB, so a reload brings everything back.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # unit tests: beat tracking, auto-edit, captions
+npm run build      # production build in dist/
+```
+
+Use a recent Chrome or Edge for the best codec and WebGPU support.
+
+## Quick start
+
+1. Click **Import** and add a song and a few clips or photos.
+2. Open the **Auto Edit** workspace and click **Auto Edit**. A beat-synced edit appears on the timeline.
+3. Change anything by hand: trim, razor, swap transitions, adjust Effect Controls.
+4. In **Captions**, click **Generate Captions** and choose a style.
+5. Click **Export**.
+
+Press `?` in the app to see all keyboard shortcuts.
+
+## Notes
+
+- Export runs in real time (MediaRecorder), so keep the tab visible until it finishes.
+- The first time you generate captions, the app downloads the Whisper model from huggingface.co (about 40–250 MB depending on size). After that the browser caches it.
