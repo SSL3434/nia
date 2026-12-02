@@ -18,6 +18,7 @@ import { deleteSelection } from './engine/actions';
 import { useIsPhone } from './utils/device';
 import { MobileShell } from './components/MobileShell';
 import { SEQ_PRESETS } from './utils/presets';
+import { InstallButton } from './components/Install';
 import type { MediaItem, ProjectState } from './types';
 
 const PANEL_TABS = [
@@ -253,6 +254,7 @@ export default function App() {
         </div>
         <Workspaces />
         <div className="header-right">
+          <InstallButton />
           <button className="icon-btn" title="Undo (Ctrl+Z)" disabled={!canUndo} onClick={() => s.undo()}>
             <Icon.undo />
           </button>

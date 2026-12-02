@@ -11,6 +11,7 @@ import { AutoEditPanel } from './AutoEditPanel';
 import { BeatPanel } from './BeatPanel';
 import { CaptionsPanel } from './CaptionsPanel';
 import { Icon } from './Icons';
+import { InstallButton } from './Install';
 import { SEQ_PRESETS } from '../utils/presets';
 
 type Sheet = 'media' | 'edit' | 'auto' | 'beats' | 'captions';
@@ -58,6 +59,7 @@ export function MobileShell({ onImport, onExport }: { onImport: () => void; onEx
           <Icon.redo />
         </button>
         <div style={{ flex: 1 }} />
+        <InstallButton compact />
         <button className="btn" onClick={onImport}>
           <Icon.import /> Import
         </button>

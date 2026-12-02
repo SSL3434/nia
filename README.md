@@ -58,7 +58,7 @@ On a phone, the app switches to a touch layout automatically: video on top, the 
 - When an export finishes, tap **Save / Share → Save Video** to put it in Photos.
 - To try the phone layout on a computer, add `?phone=1` to the URL.
 
-Open **https://ssl3434.github.io/nia/** on your phone. To install it like an app: on iPhone, tap Share → **Add to Home Screen**; on Android, tap ⋮ → **Add to Home screen**.
+Open **https://ssl3434.github.io/nia/** on your phone and tap **⤓ Install**. Step-by-step instructions for Android, iPhone and computers, which you can send to anyone, are in **[HOW-TO-OPEN.md](HOW-TO-OPEN.md)**.
 
 ## Quick start
 

@@ -14,3 +14,10 @@ if (import.meta.env.DEV) {
     (window as unknown as Record<string, unknown>).__nia = { useStore: s.useStore, player: p.player };
   });
 }
+
+// Offline support + installability for the published site.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
