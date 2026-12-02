@@ -5,6 +5,7 @@ import { deleteMediaFile } from '../engine/persist';
 import { shortTime, timecode } from '../utils/time';
 import type { TransitionType } from '../types';
 import { Icon } from './Icons';
+import { MusicDialog } from './MusicDialog';
 import * as transport from '../engine/transport';
 
 export const TRANSITIONS: { type: TransitionType; name: string; group: string }[] = [
@@ -52,6 +53,7 @@ export function MediaBin() {
   const selected = useStore((s) => s.selectedMediaId);
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
+  const [showMusic, setShowMusic] = useState(false);
 
   return (
     <div
@@ -83,6 +85,12 @@ export function MediaBin() {
       <div className={`dropzone ${over ? 'over' : ''}`} onClick={() => input.current?.click()}>
         <b>Import media</b> — choose or drop video, music &amp; photos
       </div>
+      <div className="flex" style={{ padding: '0 8px' }}>
+        <button className="btn small" onClick={() => setShowMusic(true)} title="Compose an original backing track">
+          <Icon.music /> Create music
+        </button>
+      </div>
+      {showMusic && <MusicDialog onClose={() => setShowMusic(false)} />}
       {media.length === 0 ? null : (
         <div className="media-grid">
           {media.map((m) => (

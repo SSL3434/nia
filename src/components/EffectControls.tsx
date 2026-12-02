@@ -3,6 +3,7 @@ import { DEFAULT_EFFECTS, type ClipEffects } from '../types';
 import { timecode } from '../utils/time';
 import { Scrub, Section, SliderRow } from './Controls';
 import { TRANSITIONS } from './ProjectPanel';
+import { autoDuck } from '../engine/music';
 
 export function EffectControls() {
   const selection = useStore((s) => s.selection);
@@ -122,6 +123,37 @@ export function EffectControls() {
               0 dB
             </button>
           </div>
+          <SliderRow label="Fade in" value={clip.fadeIn ?? 0} min={0} max={Math.min(10, clip.duration / 2)} step={0.05} onStart={start} format={(v) => `${v.toFixed(2)}s`} onChange={(v) => s.updateClip(clip.id, { fadeIn: v }, false)} />
+          <SliderRow label="Fade out" value={clip.fadeOut ?? 0} min={0} max={Math.min(10, clip.duration / 2)} step={0.05} onStart={start} format={(v) => `${v.toFixed(2)}s`} onChange={(v) => s.updateClip(clip.id, { fadeOut: v }, false)} />
+          {isAudio && (
+            <div className="stack" style={{ gap: 6 }}>
+              <div className="flex">
+                <button className="btn small" onClick={() => autoDuck(clip.id, clip.duck?.amount ?? 0.3)} title="Lower this music while people talk on the other tracks">
+                  {clip.duck ? 'Re-check voices' : 'Duck under voices'}
+                </button>
+                {clip.duck && (
+                  <button className="btn small" onClick={() => s.updateClip(clip.id, { duck: undefined })}>
+                    Stop ducking
+                  </button>
+                )}
+              </div>
+              {clip.duck && (
+                <>
+                  <SliderRow
+                    label="Duck to"
+                    value={Math.round(20 * Math.log10(Math.max(0.01, clip.duck.amount)))}
+                    min={-30}
+                    max={-2}
+                    step={1}
+                    onStart={start}
+                    format={(v) => `${v.toFixed(0)} dB`}
+                    onChange={(v) => s.updateClip(clip.id, { duck: { ...clip.duck!, amount: Math.pow(10, v / 20) } }, false)}
+                  />
+                  <div className="hint">Dips under {clip.duck.ranges.length} stretch(es) of talking. Click “Re-check voices” after moving clips.</div>
+                </>
+              )}
+            </div>
+          )}
         </Section>
       )}
 

@@ -276,3 +276,18 @@ export function jumpCutClip(clip: Clip, keep: [number, number][], makeId: () => 
   }
   return pieces;
 }
+
+/** Speech threshold relative to the recording's own noise floor. */
+export function adaptiveThresholdDb(samples: Float32Array, sr: number) {
+  const win = Math.floor(sr * 0.02);
+  const dbs: number[] = [];
+  for (let i = 0; i + win <= samples.length; i += win * 5) {
+    let s = 0;
+    for (let k = i; k < i + win; k++) s += samples[k] * samples[k];
+    dbs.push(20 * Math.log10(Math.sqrt(s / win) + 1e-9));
+  }
+  dbs.sort((a, b) => a - b);
+  const floor = dbs[Math.floor(dbs.length * 0.15)] ?? -60;
+  const loud = dbs[Math.floor(dbs.length * 0.9)] ?? -20;
+  return Math.max(-55, Math.min(-20, floor + Math.max(6, (loud - floor) * 0.3)));
+}

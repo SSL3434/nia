@@ -5,6 +5,7 @@
 import type { Clip, MediaItem, ProjectState } from '../types';
 import { activeLayers, resolveTracks, type VisualSource } from './compositor';
 import { getAudio, hasAudioContext } from './audio';
+import { clipEnvelope } from './mixing';
 
 interface Entry {
   el: HTMLVideoElement | HTMLAudioElement;
@@ -136,8 +137,8 @@ class Player {
       if (!e) continue;
       const el = e.el;
       const track = trackById.get(clip.trackId);
-      const vol = track?.muted ? 0 : clip.volume * (fade.get(clip.id) ?? 1);
-      if (e.gain) e.gain.gain.value = vol;
+      const vol = track?.muted ? 0 : clip.volume * (fade.get(clip.id) ?? 1) * clipEnvelope(clip, t);
+      if (e.gain) e.gain.gain.setTargetAtTime(vol, e.gain.context.currentTime, 0.02);
       else el.volume = Math.min(1, vol);
       el.muted = !e.gain && vol === 0;
       const pr = Math.max(0.0625, Math.min(16, clip.speed * (playing ? rate : 1)));

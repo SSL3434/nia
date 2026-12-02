@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../store';
-import { cancelClipExport, exportClips, findAutoClips, openClip, type ClipFormat } from '../engine/autoClipsRunner';
+import { cancelClipExport, exportClips, findAutoClips, openClip, type ClipFormat, type ClipMusic } from '../engine/autoClipsRunner';
 import { WHISPER_MODELS } from '../engine/transcribe';
 import { isPhoneNow } from '../utils/device';
 import { shortTime } from '../utils/time';
-import { Seg } from './Controls';
+import { Seg, SliderRow } from './Controls';
+import { MUSIC_STYLES } from '../engine/musicGen';
+import type { MusicChoice } from '../engine/music';
 import { Icon } from './Icons';
 
 const LENGTHS = [15, 30, 60, 90];
@@ -24,6 +26,12 @@ export function AutoClipsPanel({ onOpened }: { onOpened?: () => void }) {
   const [captions, setCaptions] = useState(() => !isPhoneNow());
   const [removeSilence, setRemoveSilence] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [musicChoice, setMusicChoice] = useState<MusicChoice>('none');
+  const [musicDb, setMusicDb] = useState(-14);
+  const [duck, setDuck] = useState(true);
+  const music: ClipMusic | undefined =
+    musicChoice === 'none' ? undefined : { choice: musicChoice, level: Math.pow(10, musicDb / 20), duck };
+  const audioMedia = media.filter((m) => m.kind === 'audio');
 
   useEffect(() => {
     if (!videos.some((v) => v.id === mediaId) && longest) setMediaId(longest.id);
@@ -46,7 +54,7 @@ export function AutoClipsPanel({ onOpened }: { onOpened?: () => void }) {
   const exportList = async (ids: string[]) => {
     if (!result) return;
     setExporting(true);
-    await exportClips(result, result.suggestions.filter((s) => ids.includes(s.id)));
+    await exportClips(result, result.suggestions.filter((s) => ids.includes(s.id)), music);
     setExporting(false);
   };
 
@@ -102,6 +110,37 @@ export function AutoClipsPanel({ onOpened }: { onOpened?: () => void }) {
             <label className="flex">
               <input type="checkbox" checked={removeSilence} onChange={(e) => setRemoveSilence(e.target.checked)} /> Remove pauses (jump cuts)
             </label>
+            <label className="field">
+              <span>Background music (optional)</span>
+              <select value={musicChoice} onChange={(e) => setMusicChoice(e.target.value)}>
+                <option value="none">No music</option>
+                <optgroup label="Create original music (free to use)">
+                  {MUSIC_STYLES.map((m) => (
+                    <option key={m.id} value={`gen:${m.id}`}>
+                      {m.name} · {m.bpm} BPM
+                    </option>
+                  ))}
+                </optgroup>
+                {audioMedia.length > 0 && (
+                  <optgroup label="Your music">
+                    {audioMedia.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </label>
+            {musicChoice !== 'none' && (
+              <>
+                <SliderRow label="Music level" value={musicDb} min={-30} max={0} step={1} onChange={setMusicDb} format={(v) => `${v.toFixed(0)} dB`} />
+                <label className="flex">
+                  <input type="checkbox" checked={duck} onChange={(e) => setDuck(e.target.checked)} /> Lower the music while people talk
+                </label>
+                {musicChoice.startsWith('gen:') && <div className="hint">An original track is composed on your device the first time, then reused.</div>}
+              </>
+            )}
             <button className="btn primary" disabled={!!busy || !source} onClick={run}>
               <Icon.bolt /> Find best clips
             </button>
@@ -154,8 +193,8 @@ export function AutoClipsPanel({ onOpened }: { onOpened?: () => void }) {
                   <button
                     className="btn small"
                     disabled={!!busy}
-                    onClick={() => {
-                      openClip(result, s);
+                    onClick={async () => {
+                      await openClip(result, s, true, music);
                       onOpened?.();
                     }}
                   >

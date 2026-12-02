@@ -250,6 +250,8 @@ export interface PlannedClip {
   pieces: PlannedPiece[];
   /** Transcript words remapped onto the clip's own timeline (starting at 0). */
   words: Word[];
+  /** Speech ranges remapped onto the clip's timeline (for ducking music under voices). */
+  speech: [number, number][];
   duration: number;
 }
 
@@ -286,8 +288,14 @@ export function planClip(a: ClipAnalysis, sugg: ClipSuggestion, opts: { removeSi
 
   const pieces: PlannedPiece[] = [];
   const words: Word[] = [];
+  const speech: [number, number][] = [];
   let tl = 0;
   for (const [x, y] of keep) {
+    for (const [p, q] of a.speech) {
+      const lo = Math.max(p, x);
+      const hi = Math.min(q, y);
+      if (hi - lo > 0.05) speech.push([tl + lo - x, tl + hi - x]);
+    }
     const cuts = [x, ...a.scenes.filter((c) => c > x + 0.3 && c < y - 0.3), y];
     for (let i = 0; i + 1 < cuts.length; i++) {
       pieces.push({ in: cuts[i], duration: cuts[i + 1] - cuts[i], focusX: focusAt(cuts[i], cuts[i + 1]) });
@@ -299,7 +307,7 @@ export function planClip(a: ClipAnalysis, sugg: ClipSuggestion, opts: { removeSi
     }
     tl += y - x;
   }
-  return { pieces, words, duration: tl };
+  return { pieces, words, speech, duration: tl };
 }
 
 /**

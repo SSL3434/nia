@@ -86,6 +86,11 @@ export interface Clip {
   effects: ClipEffects;
   /** Transition applied at the head (start) of this clip. */
   transitionIn?: Transition;
+  /** Audio fade in/out lengths in seconds. */
+  fadeIn?: number;
+  fadeOut?: number;
+  /** Ducking: lower this clip to `amount` (0..1) during `ranges` (timeline seconds, sorted). */
+  duck?: { ranges: [number, number][]; amount: number };
   color?: string;
 }
 

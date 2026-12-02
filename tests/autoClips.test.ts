@@ -63,6 +63,8 @@ test('planClip removes pauses, splits at shot changes and remaps words', () => {
   assert.ok(plan.pieces.filter((p) => p.in >= 200.5).every((p) => p.focusX > 0.7), 'focus follows the action');
   assert.ok(plan.pieces.filter((p) => p.in + p.duration <= 200).every((p) => p.focusX < 0.6), 'centred before the action');
   assert.ok(plan.words.length > 0 && plan.words[0].start >= 0 && plan.words.at(-1)!.end <= plan.duration + 1e-6);
+  assert.ok(plan.speech.length > 0 && plan.speech[0][0] >= 0 && plan.speech.at(-1)![1] <= plan.duration + 1e-6, 'speech remapped');
+  for (let i = 1; i < plan.speech.length; i++) assert.ok(plan.speech[i][0] >= plan.speech[i - 1][1] - 1e-9, 'speech sorted');
 });
 
 test('reframe 16:9 into 9:16 covers the frame and follows focus', () => {

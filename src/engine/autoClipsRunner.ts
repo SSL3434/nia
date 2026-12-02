@@ -5,13 +5,14 @@ import { useStore, DEFAULT_CAPTION_STYLE } from '../store';
 import { DEFAULT_EFFECTS, type Clip, type MediaItem } from '../types';
 import { uid } from '../utils/id';
 import { decodeToMono } from './audio';
-import { findSpeechRanges } from './autoEdit';
+import { adaptiveThresholdDb, findSpeechRanges } from './autoEdit';
 import { computeEnergy, findClipCandidates, planClip, reframe, type ClipAnalysis, type ClipSuggestion, type Word } from './autoClips';
 import { sceneDetectMedia } from './actions';
 import { grabFrames } from './sceneDetect';
 import { transcribeRaw } from './transcribe';
 import { buildCaptions } from './captions';
 import { download, exportVideo, supportedFormats } from './exporter';
+import { ensureMusicMedia, musicStart, type MusicChoice } from './music';
 
 export type ClipFormat = 'vertical' | 'square' | 'original';
 
@@ -36,21 +37,6 @@ export interface AutoClipsResult {
 }
 
 const busy = (label: string, progress = -1) => useStore.getState().setUI({ busy: { label, progress } });
-
-/** Speech threshold relative to the recording's own noise floor. */
-function adaptiveThresholdDb(samples: Float32Array, sr: number) {
-  const win = Math.floor(sr * 0.02);
-  const dbs: number[] = [];
-  for (let i = 0; i + win <= samples.length; i += win * 5) {
-    let s = 0;
-    for (let k = i; k < i + win; k++) s += samples[k] * samples[k];
-    dbs.push(20 * Math.log10(Math.sqrt(s / win) + 1e-9));
-  }
-  dbs.sort((a, b) => a - b);
-  const floor = dbs[Math.floor(dbs.length * 0.15)] ?? -60;
-  const loud = dbs[Math.floor(dbs.length * 0.9)] ?? -20;
-  return Math.max(-55, Math.min(-20, floor + Math.max(6, (loud - floor) * 0.3)));
-}
 
 function wordsFromChunks(chunks: { text: string; timestamp: [number, number | null] }[], wordLevel: boolean): Word[] {
   const out: Word[] = [];
@@ -148,8 +134,46 @@ export function formatSize(format: ClipFormat, m: MediaItem): { width: number; h
   return m.width && m.height ? { width: even(m.width), height: even(m.height) } : { width: 1920, height: 1080 };
 }
 
-/** Replace the timeline with one suggested clip (undoable). */
-export function openClip(result: AutoClipsResult, s: ClipSuggestion, record = true) {
+export interface ClipMusic {
+  choice: MusicChoice;
+  /** Music volume (linear gain). */
+  level: number;
+  /** Dip the music while people talk. */
+  duck: boolean;
+}
+
+/** Music clips on A1 covering `duration`, looping the track if it's shorter. */
+function musicClips(m: MediaItem, duration: number, music: ClipMusic, speech: [number, number][]): Clip[] {
+  const loopIn = musicStart(m);
+  const loopLen = Math.max(1, m.duration - loopIn - 0.05);
+  const out: Clip[] = [];
+  let t = 0;
+  while (t < duration - 0.05) {
+    const d = Math.min(loopLen, duration - t);
+    out.push({
+      id: uid('clip'),
+      mediaId: m.id,
+      trackId: 'A1',
+      start: Math.round(t * 1000) / 1000,
+      in: loopIn,
+      duration: d,
+      speed: 1,
+      volume: music.level,
+      effects: { ...DEFAULT_EFFECTS },
+    });
+    t += d;
+  }
+  if (!out.length) return out;
+  out[0].fadeIn = Math.min(0.4, out[0].duration / 4);
+  const last = out[out.length - 1];
+  last.fadeOut = Math.min(1.5, Math.max(0.3, duration * 0.08), last.duration / 2);
+  if (music.duck && speech.length) for (const c of out) c.duck = { ranges: speech, amount: 0.3 };
+  return out;
+}
+
+/** Replace the timeline with one suggested clip (undoable), optionally with background music. */
+export async function openClip(result: AutoClipsResult, s: ClipSuggestion, record = true, music?: ClipMusic) {
+  const musicMedia = music ? await ensureMusicMedia(music.choice, s.end - s.start) : null;
   const st = useStore.getState();
   const m = st.media.find((x) => x.id === result.mediaId);
   if (!m) return;
@@ -180,10 +204,11 @@ export function openClip(result: AutoClipsResult, s: ClipSuggestion, record = tr
         { maxChars: vertical ? 18 : 30, maxDuration: 2.5, wordLevel: true, makeId: () => uid('cap') },
       )
     : [];
+  const bed = musicMedia && music ? musicClips(musicMedia, plan.duration, music, plan.speech) : [];
   if (record) st.checkpoint();
   useStore.setState({
     sequence: { ...st.sequence, width, height },
-    clips,
+    clips: [...clips, ...bed],
     captions,
     markers: [],
     beatFx: { zoomPulse: 0, flash: 0, shake: 0 },
@@ -207,7 +232,7 @@ const slug = (s: string) =>
     .slice(0, 40) || 'clip';
 
 /** Export each suggestion as its own video file, then restore the user's timeline. */
-export async function exportClips(result: AutoClipsResult, list: ClipSuggestion[]) {
+export async function exportClips(result: AutoClipsResult, list: ClipSuggestion[], music?: ClipMusic) {
   const st = useStore.getState();
   const saved = {
     sequence: st.sequence,
@@ -224,7 +249,7 @@ export async function exportClips(result: AutoClipsResult, list: ClipSuggestion[
   try {
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
-      openClip(result, s, false);
+      await openClip(result, s, false, music);
       const seq = useStore.getState().sequence;
       const label = `Exporting clip ${i + 1} of ${list.length}`;
       busy(label, 0);
