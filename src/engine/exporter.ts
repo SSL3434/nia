@@ -6,6 +6,7 @@ import { sequenceDuration, useStore } from '../store';
 import { getAudio } from './audio';
 import { beatTimesFromMarkers, renderFrame } from './compositor';
 import { player } from './player';
+import { isNativeApp, saveNative } from './nativeSave';
 
 export interface ExportOptions {
   width: number;
@@ -99,7 +100,12 @@ export async function exportVideo(opts: ExportOptions): Promise<Blob> {
   }
 }
 
-export function download(blob: Blob, name: string) {
+export async function download(blob: Blob, name: string) {
+  if (isNativeApp()) {
+    const where = await saveNative(blob, name);
+    useStore.getState().setUI({ status: `Saved to ${where}` });
+    return;
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;

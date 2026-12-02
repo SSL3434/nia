@@ -48,6 +48,18 @@ Every push to `main` or `claude/video-editor-beat-detection-hxyjzh` is tested, b
 
 The site is public, but your work isn't. Projects and media stay on your device (in the browser's storage) and are never uploaded.
 
+## Android app (APK)
+
+`.github/workflows/android.yml` packages the editor as an Android app with Capacitor on every push and publishes it here:
+
+**https://github.com/SSL3434/nia/releases/download/android-latest/NiaStudio.apk**
+
+The whole editor runs inside the app, with no website needed. Exports are saved to **Documents/Nia Studio**, and the app opens the share menu so you can send them on.
+
+**Signing.** Android only installs an update over an existing app if both are signed with the same key. No key is committed to this repo. If the repo has the secrets `NIA_KEYSTORE_BASE64` (the .jks file in base64), `NIA_KEYSTORE_PASSWORD`, `NIA_KEY_ALIAS` and `NIA_KEY_PASSWORD`, every build is signed with that key and updates install in place. Without them, each build gets a one-off key, so you have to uninstall the old app before installing a new build, which also deletes the projects saved in it.
+
+To build locally (needs Node 24, JDK 21 and the Android SDK), run `npm run build && npx cap sync android && cd android && ./gradlew assembleRelease`. Set the `NIA_KEYSTORE_*` / `NIA_KEY_*` environment variables to sign the build. Without them you get an unsigned APK.
+
 ## On your phone
 
 On a phone, the app switches to a touch layout automatically: video on top, the timeline below, and the panels (Media, Edit, Auto Edit, Beats, Captions) in a bottom tab bar.

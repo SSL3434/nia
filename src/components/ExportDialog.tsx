@@ -37,7 +37,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
         setProgress(null);
         return;
       }
-      download(blob, file.name);
+      await download(blob, file.name);
       onClose();
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setError((e as Error).message);

@@ -1,0 +1,87 @@
+# Builds the Android app (APK) on every push and publishes it as the "android-latest" release:
+# https://github.com/SSL3434/nia/releases/download/android-latest/NiaStudio.apk
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, claude/video-editor-beat-detection-hxyjzh]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
+
+      # Signing: use the private key from the repo secrets when configured (updates then install over
+      # the previous version). Without it, a one-off key is generated, so each new APK must be installed
+      # fresh (uninstall the old one first).
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.NIA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NIA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NIA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NIA_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "NIA_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "NIA_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "NIA_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "SIGNING_NOTE=Signed with the project's private key: installs as an update over earlier versions." >> "$GITHUB_ENV"
+          else
+            PW=$(openssl rand -hex 16)
+            echo "::add-mask::$PW"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -alias nia -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$PW" -keypass "$PW" -dname "CN=Nia Studio"
+            echo "NIA_KEY_ALIAS=nia" >> "$GITHUB_ENV"
+            echo "NIA_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+            echo "NIA_KEY_PASSWORD=$PW" >> "$GITHUB_ENV"
+            echo "SIGNING_NOTE=To update, uninstall the previous Nia Studio first (this build uses a one-off signing key)." >> "$GITHUB_ENV"
+          fi
+          echo "NIA_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        working-directory: android
+        env:
+          NIA_VERSION_CODE: ${{ github.run_number }}
+          NIA_VERSION_NAME: 0.1.${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../NiaStudio.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NiaStudio-apk
+          path: NiaStudio.apk
+
+      - name: Publish to the android-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest NiaStudio.apk \
+            --target "$GITHUB_SHA" \
+            --title "Nia Studio for Android (version 0.1.${{ github.run_number }})" \
+            --notes "Download **NiaStudio.apk** below and open it on your Android phone to install. See HOW-TO-OPEN.md for step-by-step instructions. $SIGNING_NOTE"

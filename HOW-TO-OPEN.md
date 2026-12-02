@@ -4,7 +4,19 @@ Nia Studio is a free video editor that runs in your web browser. There's nothing
 
 **Link: https://ssl3434.github.io/nia/**
 
-## Android phone (like installing an APK)
+## Android phone: install the APK (works fully offline)
+
+1. On your phone, open **https://github.com/SSL3434/nia/releases/download/android-latest/NiaStudio.apk**. It downloads.
+2. Open the downloaded **NiaStudio.apk** (from the notification, or Files → Downloads).
+3. If Android says it **can't install apps from this source**, tap **Settings**, turn on **Allow from this source**, then go back.
+4. Tap **Install**. If **Play Protect** warns about an unknown app, tap **More details → Install anyway**. (It's flagged only because it isn't from the Play Store.)
+5. Open **Nia Studio** from your app drawer.
+
+Exported videos are saved to **Documents/Nia Studio**, and the app also opens the share menu so you can send them to Photos, WhatsApp, Drive and so on.
+
+To install a newer version, download the APK again. If Android says **App not installed**, uninstall the old Nia Studio first. Uninstalling deletes the projects saved in it, so export anything you need before you do.
+
+## Android phone: install from the website instead
 
 1. Open the link in **Chrome**.
 2. Tap **⤓ Install** at the top of the editor, then tap **Install**.

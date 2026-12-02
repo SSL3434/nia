@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isNativeApp } from '../engine/nativeSave';
 
 interface InstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -34,7 +35,7 @@ export function InstallButton({ compact = false }: { compact?: boolean }) {
     listeners.add(l);
     return () => void listeners.delete(l);
   }, []);
-  if (isStandalone()) return null; // already running as the installed app
+  if (isStandalone() || isNativeApp()) return null; // already running as an installed app
 
   const onClick = async () => {
     if (deferred) {
